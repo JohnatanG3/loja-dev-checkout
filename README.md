@@ -1,20 +1,32 @@
 # Loja do Dev
 
-Loja virtual com checkout Pix, feita para o desafio Full Stack Júnior. O objetivo é demonstrar o fluxo completo: escolher um produto, criar o pedido, iniciar o pagamento e consultar o status.
+Loja virtual full stack com checkout Pix **simulado**. É um projeto pessoal para praticar o fluxo completo de uma compra: escolher o produto, criar o pedido, iniciar o pagamento e acompanhar o status.
 
-## Tecnologias e arquitetura
+## Funcionalidades
 
-React, TypeScript e Vite no frontend; Node.js, Express, TypeScript e Zod no backend; PostgreSQL; Vitest e Supertest; Docker Compose.
+- Catálogo de produtos e checkout com validação de dados
+- Total calculado no backend
+- Um único pagamento por pedido, sem alteração depois de finalizado
+- Status em tempo quase real (aprovado, cancelado ou falha)
+- Layout responsivo
+- Testes da API e ambiente com Docker Compose
 
-No backend, `routes` trata o HTTP, `services` concentra as regras e o SQL, e `gateway` isola a integração de pagamento.
+## Tecnologias
+
+- **Frontend:** React, TypeScript e Vite
+- **Backend:** Node.js, Express, TypeScript e Zod
+- **Banco de dados:** PostgreSQL
+- **Testes e infraestrutura:** Vitest, Supertest e Docker Compose
+
+No backend, `routes` trata o HTTP, `services` concentra as regras e o SQL, e `gateway` isola o pagamento.
 
 ## Como executar
 
 Requisitos: Node.js 22 e Docker.
 
 ```bash
-docker compose up -d --build        # banco e API em http://localhost:3000
-cd frontend && npm install && npm run dev   # http://localhost:5173
+docker compose up -d --build                 # banco e API em http://localhost:3000
+cd frontend && npm install && npm run dev    # http://localhost:5173
 ```
 
 Para rodar a API fora do Docker:
@@ -27,8 +39,6 @@ npm install
 npm run dev
 ```
 
-Sem Docker: crie o banco `loja`, execute `psql -d loja -f backend/db/schema.sql` e ajuste a `DATABASE_URL`.
-
 ### Variáveis de ambiente
 
 | Variável | Uso |
@@ -39,16 +49,16 @@ Sem Docker: crie o banco `loja`, execute `psql -d loja -f backend/db/schema.sql`
 | `PAYMENT_PROVIDER` | `mock` habilita a rota de simulação |
 | `VITE_API_URL` | endereço da API usado pelo frontend |
 
-## Pagamento: SIMULAÇÃO
+## Pagamento simulado
 
-**Nenhuma gateway real está integrada e nenhum dinheiro é movimentado.** Solicitei o sandbox da Pagsmile por e-mail e WhatsApp e não recebi resposta até a entrega. No Juntos Se Faz fiz o cadastro, mas a liberação das credenciais exige um Pix de R$ 8,90, que optei por não pagar. Por isso usei a simulação prevista no enunciado.
+Nenhuma gateway real está integrada e nenhum dinheiro é movimentado.
 
-1. `POST /api/orders` cria o pedido (`pending`), com o total calculado no backend.
-2. `POST /api/orders/:id/payment` cria um único pagamento por pedido.
-3. `POST /api/mock/payments/:tradeNo` faz o papel do webhook (`paid`, `cancelled` ou `failed`).
+1. O pedido é criado como `pending`.
+2. A API gera um código Pix fictício.
+3. A rota de simulação faz o papel do webhook (`paid`, `cancelled` ou `failed`).
 4. O frontend consulta o pedido a cada 3 segundos enquanto estiver pendente.
 
-Só pagamentos pendentes mudam de status. Os botões de simulação aparecem apenas com `npm run dev`.
+Os botões de simulação aparecem apenas com `npm run dev`.
 
 ## API
 
@@ -60,35 +70,28 @@ Só pagamentos pendentes mudam de status. Os botões de simulação aparecem ape
 | `POST /api/orders/:id/payment` | 200 | 404, 500 |
 | `POST /api/mock/payments/:tradeNo` | 200 | 400, 409, 500 |
 
-```
-GET /api/products
-200 [{"id":1,"name":"Caneca Dev","description":"Caneca de cerâmica de 350 ml","priceCents":3990}]
+Exemplo de criação de pedido:
 
+```
 POST /api/orders
 {"productId":1,"quantity":2,"name":"Maria Teste","email":"maria@teste.com","cpf":"529.982.247-25"}
+
 201 {"id":"<uuid>","status":"pending","totalCents":7980}
-
-GET /api/orders/<uuid>
-200 {"id":"<uuid>","status":"pending","quantity":2,"totalCents":7980,"createdAt":"2026-12-29T17:09:30.614Z"}
-
-POST /api/orders/<uuid>/payment
-200 {"tradeNo":"mock_<uuid>","qrCode":"PIX-SIMULADO-mock_<uuid>","status":"pending"}
-
-POST /api/mock/payments/mock_<uuid>
-{"status":"paid"}
-200 {"status":"paid"}
 ```
 
 ## Testes
 
-Com o banco no ar e o `.env` configurado: `cd backend && npm test`. Os testes gravam pedidos no banco local.
+Com o banco no ar e o `.env` configurado:
 
-## Uso de inteligência artificial
+```bash
+cd backend && npm test
+```
 
-Usei o Claude (Anthropic) no planejamento, na modelagem do banco e para gerar o código do backend e do frontend, os testes, a configuração Docker e este README, além de apoio na correção de erros de execução.
+Os testes gravam pedidos no banco local.
 
-Validação manual feita por mim: aprovação, cancelamento e falha, CPF inválido, recarga da tela de status, backend fora do ar e layout em modo celular.
+## Próximos passos
 
-## Limitações e próximos passos
-
-Sem autenticação; CPF salvo sem criptografia; a rota de simulação é aberta. Próximos passos: integrar a gateway real com validação de assinatura do webhook e publicar na AWS (EC2 e RDS).
+- Integrar uma gateway real com validação de assinatura do webhook
+- Adicionar autenticação e proteger o CPF armazenado
+- Rodar os testes com GitHub Actions
+- Publicar na AWS (EC2 e RDS)
